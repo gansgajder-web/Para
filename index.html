@@ -3,732 +3,462 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ЖЖ — Живий журнал</title>
-    <!-- Telegram WebApp SDK -->
+    <title>UA Token Mining</title>
+    <!-- Telegram Web App SDK -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <!-- Supabase JS -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- TON Connect UI SDK -->
     <script src="https://unpkg.com/@tonconnect/ui@latest/dist/tonconnect-ui.min.js"></script>
-
     <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        :root {
+            --bg-color: #0c0c0e;
+            --card-bg: #16161a;
+            --card-border: rgba(255, 255, 255, 0.08);
+            --gold-primary: #f3ba2f;
+            --gold-gradient: linear-gradient(135deg, #f3ba2f 0%, #d49811 100%);
+            --text-main: #ffffff;
+            --text-secondary: #8b8b93;
+            --green-accent: #00ff88;
+            --ton-blue: #0098ea;
+        }
+
+        * {
+            box-sizing: border-box;
             margin: 0;
             padding: 0;
-            background-color: #121212;
-            color: #e0e0e0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
             display: flex;
             flex-direction: column;
-            height: 100vh;
+            min-height: 100vh;
+            max-width: 480px;
+            margin: 0 auto;
+            position: relative;
+            overflow-x: hidden;
         }
-        .header {
-            background-color: #1f1f1f;
-            color: #ffffff;
-            padding: 8px 12px;
+
+        body::before {
+            content: '';
+            position: absolute;
+            top: -80px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 320px;
+            height: 320px;
+            background: radial-gradient(circle, rgba(243, 186, 47, 0.18) 0%, rgba(0,0,0,0) 70%);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 16px;
+            z-index: 1;
+            padding-bottom: 90px;
+        }
+
+        header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 1px solid #333;
+            margin-bottom: 16px;
+            min-height: 48px;
         }
-        /* Блок вибору мов з прапорцями замість тексту */
-        .lang-switcher {
-            display: flex;
-            gap: 4px;
-            background: #2a2a2a;
-            padding: 3px 6px;
-            border-radius: 6px;
-            border: 1px solid #444;
-        }
-        .lang-btn {
-            background: none;
-            border: none;
-            cursor: pointer;
-            font-size: 16px;
-            padding: 2px;
-            border-radius: 4px;
-            opacity: 0.5;
-            transition: all 0.2s;
-        }
-        .lang-btn.active {
-            opacity: 1;
-            background: rgba(255, 255, 255, 0.12);
-        }
-        .header-actions {
+
+        .user-info {
             display: flex;
             align-items: center;
-            gap: 8px;
-        }
-        #ton-connect-btn {
-            transform: scale(0.75);
-            transform-origin: right center;
-        }
-        #chat-container {
-            flex: 1;
-            padding: 15px;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-        .message {
-            background: #1e1e1e;
-            padding: 12px 14px;
-            border-radius: 10px;
-            max-width: 90%;
-            border: 1px solid #2a2a2a;
-            display: flex;
             gap: 10px;
-            position: relative;
-            transition: border-color 0.3s;
         }
-        .message.private-msg {
-            border-color: #ffd54f;
-            background: #25231c;
-        }
-        .message.highlight {
-            border-color: #64b5f6;
-            background: #252830;
-        }
+
         .avatar {
-            width: 38px;
-            height: 38px;
+            width: 40px;
+            height: 40px;
+            background: var(--gold-gradient);
             border-radius: 50%;
-            color: white;
             display: flex;
             align-items: center;
             justify-content: center;
             font-weight: bold;
-            font-size: 16px;
+            color: #000;
+            overflow: hidden;
             flex-shrink: 0;
-            background-size: cover;
-            background-position: center;
-            text-transform: uppercase;
+            box-shadow: 0 0 10px rgba(243, 186, 47, 0.3);
         }
-        .msg-content {
-            flex: 1;
+
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
         }
-        .msg-header-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 4px;
-        }
+
         .username {
-            font-size: 13px;
-            font-weight: bold;
-            color: #64b5f6;
+            font-weight: 600;
+            font-size: 15px;
+            max-width: 150px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
-        .header-right {
-            display: flex;
-            align-items: center;
-            gap: 8px;
+
+        .assets-card {
+            background: linear-gradient(145deg, rgba(22, 22, 26, 0.9), rgba(30, 30, 38, 0.7));
+            border: 1px solid var(--card-border);
+            border-radius: 24px;
+            padding: 22px;
+            text-align: center;
+            margin-bottom: 15px;
+            backdrop-filter: blur(12px);
+            position: relative;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
         }
-        .msg-time {
-            font-size: 10px;
-            color: #888;
-        }
-        .delete-btn {
-            background: none;
-            border: none;
-            color: #ff5252;
-            cursor: pointer;
-            font-size: 12px;
-            padding: 0;
-        }
-        .delete-btn:hover {
-            text-decoration: underline;
-        }
-        .reply-quote {
-            background: rgba(100, 181, 246, 0.1);
-            border-left: 3px solid #64b5f6;
-            padding: 6px 8px;
-            margin-bottom: 6px;
-            border-radius: 4px;
-            font-size: 12px;
-            color: #b0bec5;
-        }
-        .reply-quote-author {
-            font-weight: bold;
-            color: #64b5f6;
-            margin-bottom: 2px;
-        }
-        .message-text {
-            word-break: break-word;
-            font-size: 14px;
-            margin-bottom: 8px;
-            white-space: pre-wrap;
-            line-height: 1.4;
-        }
-        .message-footer {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 12px;
-            margin-top: 4px;
-            border-top: 1px solid rgba(255,255,255,0.05);
-            padding-top: 6px;
-        }
-        .reactions {
-            display: flex;
-            gap: 6px;
-            flex-wrap: wrap;
-        }
-        .action-btn {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid #333;
-            color: #ccc;
-            cursor: pointer;
+
+        .assets-title {
             font-size: 11px;
+            color: var(--text-secondary);
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .assets-amount {
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--text-main);
+            margin-bottom: 14px;
+            letter-spacing: -0.5px;
+        }
+
+        .assets-amount span {
+            color: var(--gold-primary);
+            text-shadow: 0 0 20px rgba(243, 186, 47, 0.2);
+        }
+
+        .wallet-breakdown {
             display: flex;
-            align-items: center;
-            gap: 3px;
-            padding: 3px 8px;
-            border-radius: 6px;
-            text-decoration: none;
-        }
-        .action-btn:hover {
-            background: rgba(255, 255, 255, 0.1);
-        }
-        .secret-door-btn {
-            color: #ffb74d;
-            background: rgba(255, 183, 77, 0.15);
-            border-color: rgba(255, 183, 77, 0.3);
-            font-weight: bold;
-        }
-        .pm-btn {
-            color: #ffd54f;
-            background: rgba(255, 213, 79, 0.15);
-            border-color: rgba(255, 213, 79, 0.3);
-            font-weight: bold;
-        }
-        #reply-preview-container {
-            display: none;
-            background: #252830;
-            padding: 8px 12px;
-            border-top: 1px solid #333;
+            justify-content: space-around;
             font-size: 12px;
-            color: #b0bec5;
-            justify-content: space-between;
-            align-items: center;
+            color: var(--text-secondary);
+            border-top: 1px solid var(--card-border);
+            padding-top: 12px;
         }
-        #reply-preview-container.active {
+
+        .wallet-breakdown b {
+            color: var(--text-main);
+        }
+
+        .mining-display {
+            text-align: center;
+            margin-bottom: 5px;
+            height: 30px;
+        }
+
+        .increment-value {
+            font-size: 26px;
+            font-weight: 700;
+            color: var(--green-accent);
+            text-shadow: 0 0 12px rgba(0, 255, 136, 0.4);
+            transition: transform 0.1s;
+        }
+
+        .coin-container {
             display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 10px 0 25px 0;
+            position: relative;
         }
-        .cancel-reply {
+
+        .coin {
+            width: 170px;
+            height: 170px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #ffe680 0%, #f3ba2f 55%, #9c7305 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 40px rgba(243, 186, 47, 0.35), inset 0 0 20px rgba(255, 255, 255, 0.6);
+            border: 4px solid #fff2b2;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.08s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .coin:active {
+            transform: scale(0.92);
+        }
+
+        .floating-number {
+            position: absolute;
+            font-size: 26px;
+            font-weight: bold;
+            color: var(--green-accent);
+            pointer-events: none;
+            animation: floatToAssets 0.75s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+            z-index: 50;
+            text-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+        }
+
+        @keyframes floatToAssets {
+            0% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-240px) scale(0.7);
+            }
+        }
+
+        .claim-btn {
+            width: 100%;
+            background: var(--gold-gradient);
+            color: #111;
+            font-size: 17px;
+            font-weight: 700;
+            padding: 16px;
+            border: none;
+            border-radius: 18px;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(243, 186, 47, 0.3);
+            transition: all 0.2s;
+            margin-top: auto;
+            letter-spacing: 0.5px;
+        }
+
+        .claim-btn:active {
+            transform: scale(0.97);
+            opacity: 0.9;
+            box-shadow: 0 2px 10px rgba(243, 186, 47, 0.2);
+        }
+
+        nav {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 480px;
+            background: rgba(18, 18, 22, 0.9);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid var(--card-border);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0 14px 0;
+            z-index: 100;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-secondary);
+            font-size: 11px;
+            text-decoration: none;
             background: none;
             border: none;
-            color: #ff5252;
             cursor: pointer;
-            font-weight: bold;
-            font-size: 14px;
+            transition: color 0.2s, transform 0.2s;
         }
-        .input-container {
-            padding: 10px 12px;
-            background: #1f1f1f;
-            display: flex;
-            gap: 10px;
-            border-top: 1px solid #333;
-            align-items: center;
+
+        .nav-item.active {
+            color: var(--gold-primary);
+            transform: translateY(-2px);
         }
-        .input-container textarea {
+
+        .nav-item svg {
+            width: 24px;
+            height: 24px;
+            margin-bottom: 4px;
+            fill: currentColor;
+        }
+
+        .view-content {
+            display: none;
             flex: 1;
-            padding: 10px;
-            background: #2c2c2c;
-            border: 1px solid #444;
-            color: #fff;
-            border-radius: 8px;
-            font-size: 14px;
-            resize: none;
-            height: 40px;
-            font-family: inherit;
+            flex-direction: column;
+            animation: fadeIn 0.25s ease-in-out;
         }
-        .input-container button {
-            background-color: #007bff;
-            color: white;
-            border: none;
-            padding: 0 16px;
-            border-radius: 8px;
+
+        .view-content.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            letter-spacing: -0.5px;
+        }
+
+        .placeholder-card {
+            background: var(--card-bg);
+            border-radius: 18px;
+            padding: 18px;
+            margin-bottom: 12px;
+            color: var(--text-main);
+            border: 1px solid var(--card-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .placeholder-card p {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .placeholder-card b {
+            color: var(--gold-primary);
+        }
+
+        .action-chip {
+            background: rgba(0, 152, 234, 0.15);
+            color: var(--ton-blue);
+            border: 1px solid rgba(0, 152, 234, 0.4);
+            padding: 6px 12px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 600;
             cursor: pointer;
-            font-weight: bold;
-            height: 42px;
+            transition: background 0.2s;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+
+        .action-chip:active {
+            background: rgba(0, 152, 234, 0.3);
+        }
+
+        #ton-connect-button {
+            display: flex;
+            justify-content: center;
+            width: 100%;
+            margin-top: 10px;
         }
     </style>
 </head>
 <body>
 
-    <div class="header">
-        <!-- Прапорці перемикання мов зліва -->
-        <div class="lang-switcher">
-            <button class="lang-btn active" onclick="setLanguage('uk')" title="Українська">🇺🇦</button>
-            <button class="lang-btn" onclick="setLanguage('en')" title="English">🇬🇧</button>
-            <button class="lang-btn" onclick="setLanguage('de')" title="Deutsch">🇩🇪</button>
-            <button class="lang-btn" onclick="setLanguage('fr')" title="Français">🇫🇷</button>
+    <div class="container">
+        <!-- HEADER -->
+        <header>
+            <div class="user-info">
+                <div class="avatar" id="user-avatar">М</div>
+                <div>
+                    <div class="username" id="user-name">Михайло 🐝</div>
+                    <div style="font-size: 11px; color: var(--gold-primary); font-weight: 600;">Засновник 👑</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- VIEW 1: MINE -->
+        <div id="view-mine" class="view-content active">
+            <div class="assets-card" id="assets-card-box">
+                <div class="assets-title">Баланс активу</div>
+                <div class="assets-amount"><span id="total-assets">0.0000</span> UA</div>
+                <div class="wallet-breakdown">
+                    <div>Швидкість: <b id="speed-display" style="color: var(--green-accent);">+0.0015/с</b></div>
+                    <div>Виведено: <b id="withdrawn-display">0.00 UA</b></div>
+                </div>
+            </div>
+
+            <div class="mining-display">
+                <div class="increment-value" id="increment-display">+0.0000</div>
+            </div>
+
+            <div class="coin-container" id="coin-parent">
+                <div class="coin" id="mine-coin" onclick="manualLikeCoin()">
+                    <svg viewBox="0 0 500 500" width="105" height="105" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M100 120 V380 C100 380 100 420 140 420 C180 420 200 390 220 360 L290 240 C310 210 340 180 380 180 C420 180 420 210 420 240 V380" 
+                              fill="none" stroke="#22211c" stroke-width="55" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M285 245 H420" fill="none" stroke="#22211c" stroke-width="45" stroke-linecap="round"/>
+                    </svg>
+                </div>
+            </div>
+
+            <button class="claim-btn" onclick="claimAutoCoins()">ЗБРАТИ МОНЕТИ (CLAIM)</button>
         </div>
-        <!-- Гаманець справа незмінно на своєму місці -->
-        <div class="header-actions">
-            <div id="ton-connect-btn"></div>
+
+        <!-- VIEW 2: TASKS -->
+        <div id="view-tasks" class="view-content">
+            <div class="section-title">Завдання та проєкти</div>
+            
+            <div class="placeholder-card">
+                <div>
+                    <h4 style="font-size: 15px; margin-bottom: 3px;">Магазин</h4>
+                    <p>Перейти (+3.0 UA)</p>
+                </div>
+                <button class="action-chip" id="task-shop-btn" style="background: rgba(243, 186, 47, 0.15); color: var(--gold-primary); border-color: rgba(243, 186, 47, 0.3);" onclick="completeTask('shop', 3.0, 'https://t.me/magazyn8q_bot?start=item_663093')">Виконати</button>
+            </div>
+
+            <div class="placeholder-card">
+                <div>
+                    <h4 style="font-size: 15px; margin-bottom: 3px;">DaniUA Бот</h4>
+                    <p>Перейти (+3.0 UA)</p>
+                </div>
+                <button class="action-chip" id="task-dani-btn" style="background: rgba(243, 186, 47, 0.15); color: var(--gold-primary); border-color: rgba(243, 186, 47, 0.3);" onclick="completeTask('dani', 3.0, 'http://t.me/DaniUA_bot')">Виконати</button>
+            </div>
+
+            <div class="placeholder-card">
+                <div>
+                    <h4 style="font-size: 15px; margin-bottom: 3px;">Telegram Спільнота</h4>
+                    <p>Підписатися (+3.0 UA)</p>
+                </div>
+                <button class="action-chip" id="task-group-btn" style="background: rgba(243, 186, 47, 0.15); color: var(--gold-primary); border-color: rgba(243, 186, 47, 0.3);" onclick="completeTask('group', 3.0, 'https://t.me/+8BxntHhMGsw4NmJi')">Виконати</button>
+            </div>
+
+            <div style="font-size: 16px; font-weight: 700; margin: 15px 0 10px 0; color: var(--gold-primary);">😎 Наші ігри та екосистема 😎</div>
+
+            <div class="placeholder-card" style="flex-direction: column; align-items: flex-start; gap: 8px;">
+                <p style="font-size: 13px; color: var(--text-secondary);">Обирайте проєкти та боти:</p>
+                <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px;">
+                    <a href="https://t.me/Uatetriss_bot" target="_blank" class="action-chip">Tetris</a>
+                    <a href="https://t.me/Uapay_bot" target="_blank" class="action-chip">Mining</a>
+                    <a href="https://t.me/Tarasgra_bot" target="_blank" class="action-chip">Тарас</a>
+                    <a href="https://t.me/Lotouabot_bot" target="_blank" class="action-chip">5 із 36</a>
+                    <a href="https://t.me/Presbotpress_bot" target="_blank" class="action-chip">Боулінг</a>
+                    <a href="https://t.me/Zagadkiua_bot" target="_blank" class="action-chip">Лотерея</a>
+                    <a href="https://t.me/Uabilbot_bot" target="_blank" class="action-chip">Більярд</a>
+                    <a href="https://t.me/Brodilkaua_bot" target="_blank" class="action-chip">Броділка</a>
+                    <a href="https://t.me/Zsudonat_bot" target="_blank" class="action-chip">Таанчик</a>
+                </div>
+            </div>
         </div>
-    </div>
 
-    <div id="chat-container">
-        <!-- Повідомлення -->
-    </div>
-
-    <div id="reply-preview-container">
-        <div><span id="reply-label">↩️ Відповідь на:</span> <span id="reply-to-author" style="font-weight: bold; color: #64b5f6;"></span></div>
-        <button class="cancel-reply" onclick="cancelReply()">✕</button>
-    </div>
-
-    <div class="input-container">
-        <textarea id="message-input" placeholder="Напишіть вірш або думку... ✍️"></textarea>
-        <button id="send-btn" onclick="sendMessage()">Опублікувати</button>
-    </div>
-
-    <script>
-        const OWNER_WALLET = "UQDXq1iAqu88tVRG62_k03kAXELu_1gzRBMye-VZoFRIRtWw";
-
-        const translations = {
-            uk: {
-                placeholder: "Напишіть вірш або думку... ✍️",
-                send: "Опублікувати",
-                reply: "↩️ Відповісти",
-                privateBtn: "📩 Приватне",
-                share: "🔗 Поділитися",
-                door: "🚪 Двері",
-                delete: "🗑️ Видалити",
-                privateLabel: "🔒 [Приватне]",
-                replyLabelRef: "↩️ Відповідь на:",
-                privateReplyLabel: "📩 Приватне повідомлення для:",
-                confirmDelete: "Видалити цей допис?",
-                connectWalletAlert: "Підключіть гаманець TON для оплати приватного повідомлення (0.01 TON)."
-            },
-            en: {
-                placeholder: "Write a poem or thought... ✍️",
-                send: "Publish",
-                reply: "↩️ Reply",
-                privateBtn: "📩 Private",
-                share: "🔗 Share",
-                door: "🚪 Doors",
-                delete: "🗑️ Delete",
-                privateLabel: "🔒 [Private]",
-                replyLabelRef: "↩️ Reply to:",
-                privateReplyLabel: "📩 Private message for:",
-                confirmDelete: "Delete this post?",
-                connectWalletAlert: "Connect your TON wallet to pay for a private message (0.01 TON)."
-            },
-            de: {
-                placeholder: "Schreibe ein Gedicht oder einen Gedanken... ✍️",
-                send: "Veröffentlichen",
-                reply: "↩️ Antworten",
-                privateBtn: "📩 Privat",
-                share: "🔗 Teilen",
-                door: "🚪 Tür",
-                delete: "🗑️ Löschen",
-                privateLabel: "🔒 [Privat]",
-                replyLabelRef: "↩️ Antworten auf:",
-                privateReplyLabel: "📩 Private Nachricht für:",
-                confirmDelete: "Diesen Beitrag löschen?",
-                connectWalletAlert: "Verbinden Sie Ihre TON-Geldbörse, um eine private Nachricht zu bezahlen (0.01 TON)."
-            },
-            fr: {
-                placeholder: "Écrivez un poème ou une pensée... ✍️",
-                send: "Publier",
-                reply: "↩️ Répondre",
-                privateBtn: "📩 Privé",
-                share: "🔗 Partager",
-                door: "🚪 Porte",
-                delete: "🗑️ Supprimer",
-                privateLabel: "🔒 [Privé]",
-                replyLabelRef: "↩️ Répondre à:",
-                privateReplyLabel: "📩 Message privé pour:",
-                confirmDelete: "Supprimer cette publication ?",
-                connectWalletAlert: "Connectez votre portefeuille TON pour payer un message privé (0.01 TON)."
-            }
-        };
-
-        let currentLang = 'uk';
-
-        function setLanguage(lang) {
-            currentLang = lang;
-            document.querySelectorAll('.lang-btn').forEach(btn => {
-                btn.classList.toggle('active', btn.getAttribute('onclick').includes(`'${lang}'`));
-            });
-            document.getElementById('message-input').placeholder = translations[lang].placeholder;
-            document.getElementById('send-btn').innerText = translations[lang].send;
-            loadMessages();
-        }
-
-        const tg = window.Telegram?.WebApp;
-        if (tg) {
-            tg.expand();
-            tg.ready();
-        }
-
-        const tgUser = tg?.initDataUnsafe?.user;
-        const myTelegramName = tgUser ? (tgUser.first_name + (tgUser.last_name ? ' ' + tgUser.last_name : '')) : 'Михайло';
-
-        const SUPABASE_URL = 'https://hsboeykzidkilprcpyey.supabase.co';
-        const SUPABASE_KEY = 'sb_publishable_itYl4wIpMrcdLLHyeaEoXw_7ajw1483';
-        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-        const tonConnectUI = new TON_CONNECT_UI.TonConnectUI({
-            manifestUrl: 'https://gansgajder-web.github.io/Para/tonconnect-manifest.json',
-            buttonRootId: 'ton-connect-btn',
-            actionsConfiguration: {
-                twaReturnUrl: 'https://t.me/walt'
-            }
-        });
-
-        let connectedAddress = null;
-        let replyingToId = null;
-        let isPrivateMode = false;
-        let targetRecipientWallet = null; // Гаманець того, кому пишемо приватне
-
-        tonConnectUI.onStatusChange(wallet => {
-            if (wallet) {
-                connectedAddress = wallet.account.address;
-            } else {
-                connectedAddress = null;
-            }
-            loadMessages();
-        });
-
-        function formatAddress(addr) {
-            if (!addr) return "";
-            return addr.substring(0, 4) + '...' + addr.substring(addr.length - 4);
-        }
-
-        function getRandomColor(str) {
-            let hash = 0;
-            for (let i = 0; i < str.length; i++) {
-                hash = str.charCodeAt(i) + ((hash << 5) - hash);
-            }
-            const colors = ['#e53935', '#d81b60', '#8e24aa', '#5e35b1', '#3949ab', '#1e88e5', '#00897b', '#43a047', '#fb8c00'];
-            return colors[Math.abs(hash) % colors.length];
-        }
-
-        function formatTime(dateString) {
-            if (!dateString) return "";
-            const date = new Date(dateString);
-            return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        }
-
-        async function loadMessages() {
-            const container = document.getElementById('chat-container');
-            const t = translations[currentLang];
-            
-            const { data, error } = await supabaseClient
-                .from('messages')
-                .select('*')
-                .order('id', { ascending: false });
-
-            if (error) return;
-
-            const messagesMap = {};
-            if (data) {
-                data.forEach(msg => messagesMap[msg.id] = msg);
-            }
-
-            container.innerHTML = '';
-            if (data) {
-                data.forEach(msg => {
-                    // Фільтрація приватних повідомлень через чіткий recipient_wallet або автора/власника
-                    if (msg.is_private) {
-                        const isSender = connectedAddress && msg.author_wallet === connectedAddress;
-                        const isRecipient = connectedAddress && msg.recipient_wallet === connectedAddress;
-                        const isOwner = connectedAddress === OWNER_WALLET;
-
-                        if (!isSender && !isRecipient && !isOwner) {
-                            return;
-                        }
-                    }
-
-                    const div = document.createElement('div');
-                    div.className = msg.is_private ? 'message private-msg' : 'message';
-                    div.id = `msg-${msg.id}`;
-
-                    const authorName = msg.author || 'Михайло';
-
-                    const avatar = document.createElement('div');
-                    avatar.className = 'avatar';
-                    avatar.style.backgroundColor = getRandomColor(authorName);
-                    avatar.innerText = authorName[0].toUpperCase();
-
-                    const content = document.createElement('div');
-                    content.className = 'msg-content';
-
-                    const headerRow = document.createElement('div');
-                    headerRow.className = 'msg-header-row';
-
-                    const author = document.createElement('div');
-                    author.className = 'username';
-                    author.innerText = msg.is_private ? `${t.privateLabel} ${authorName}` : authorName;
-
-                    const headerRight = document.createElement('div');
-                    headerRight.className = 'header-right';
-
-                    const timeSpan = document.createElement('div');
-                    timeSpan.className = 'msg-time';
-                    timeSpan.innerText = formatTime(msg.created_at);
-
-                    headerRight.appendChild(timeSpan);
-
-                    if (connectedAddress === OWNER_WALLET) {
-                        const deleteBtn = document.createElement('button');
-                        deleteBtn.className = 'delete-btn';
-                        deleteBtn.innerText = t.delete;
-                        deleteBtn.onclick = () => deleteMessage(msg.id);
-                        headerRight.appendChild(deleteBtn);
-                    }
-
-                    headerRow.appendChild(author);
-                    headerRow.appendChild(headerRight);
-
-                    content.appendChild(headerRow);
-
-                    if (msg.reply_to && messagesMap[msg.reply_to]) {
-                        const parentMsg = messagesMap[msg.reply_to];
-                        const quoteDiv = document.createElement('div');
-                        quoteDiv.className = 'reply-quote';
-                        
-                        const quoteAuthor = document.createElement('div');
-                        quoteAuthor.className = 'reply-quote-author';
-                        quoteAuthor.innerText = parentMsg.author || 'Учасник';
-
-                        const quoteText = document.createElement('div');
-                        quoteText.innerText = parentMsg.text ? (parentMsg.text.length > 60 ? parentMsg.text.substring(0, 60) + '...' : parentMsg.text) : '';
-
-                        quoteDiv.appendChild(quoteAuthor);
-                        quoteDiv.appendChild(quoteText);
-                        
-                        quoteDiv.onclick = () => scrollToMessage(msg.reply_to);
-                        quoteDiv.style.cursor = 'pointer';
-
-                        content.appendChild(quoteDiv);
-                    }
-
-                    const text = document.createElement('div');
-                    text.className = 'message-text';
-                    
-                    let rawText = msg.text || '';
-                    const urlRegex = /(https?:\/\/[^\s]+)/g;
-                    text.innerHTML = rawText.replace(urlRegex, '<a href="$1" target="_blank" style="color: #64b5f6; text-decoration: underline;">$1</a>');
-                    
-                    content.appendChild(text);
-
-                    const footer = document.createElement('div');
-                    footer.className = 'message-footer';
-
-                    const reactions = document.createElement('div');
-                    reactions.className = 'reactions';
-
-                    const likesCount = msg.likes || 0;
-                    const likeBtn = document.createElement('button');
-                    likeBtn.className = 'action-btn';
-                    likeBtn.innerHTML = `👍 <span>${likesCount}</span>`;
-                    likeBtn.onclick = () => updateReaction(msg.id, 'likes', likesCount + 1);
-
-                    const dislikesCount = msg.dislikes || 0;
-                    const dislikeBtn = document.createElement('button');
-                    dislikeBtn.className = 'action-btn';
-                    dislikeBtn.innerHTML = `👎 <span>${dislikesCount}</span>`;
-                    dislikeBtn.onclick = () => updateReaction(msg.id, 'dislikes', dislikesCount + 1);
-
-                    const replyBtn = document.createElement('button');
-                    replyBtn.className = 'action-btn';
-                    replyBtn.innerHTML = t.reply;
-                    replyBtn.onclick = () => setReplyTo(msg.id, authorName, false, null);
-
-                    const pmBtn = document.createElement('button');
-                    pmBtn.className = 'action-btn pm-btn';
-                    pmBtn.innerHTML = t.privateBtn;
-                    pmBtn.onclick = () => startPrivateMessage(msg.id, authorName, msg.author_wallet);
-
-                    const shareBtn = document.createElement('button');
-                    shareBtn.className = 'action-btn';
-                    shareBtn.innerHTML = t.share;
-                    shareBtn.onclick = () => sharePost(msg.id);
-
-                    reactions.appendChild(likeBtn);
-                    reactions.appendChild(dislikeBtn);
-                    reactions.appendChild(replyBtn);
-                    reactions.appendChild(pmBtn);
-                    reactions.appendChild(shareBtn);
-
-                    const secretDoorBtn = document.createElement('a');
-                    secretDoorBtn.className = 'action-btn secret-door-btn';
-                    secretDoorBtn.href = 'game.html';
-                    secretDoorBtn.innerHTML = t.door;
-
-                    footer.appendChild(reactions);
-                    footer.appendChild(secretDoorBtn);
-                    content.appendChild(footer);
-
-                    div.appendChild(avatar);
-                    div.appendChild(content);
-                    container.appendChild(div);
-                });
-                
-                checkUrlHash();
-            }
-        }
-
-        async function deleteMessage(id) {
-            const t = translations[currentLang];
-            if (!confirm(t.confirmDelete)) return;
-
-            const { error } = await supabaseClient
-                .from('messages')
-                .delete()
-                .eq('id', id);
-
-            if (error) {
-                alert("Помилка видалення: " + error.message);
-            } else {
-                loadMessages();
-            }
-        }
-
-        function setReplyTo(id, authorName, privateFlag = false, recipientWallet = null) {
-            replyingToId = id;
-            isPrivateMode = privateFlag;
-            targetRecipientWallet = recipientWallet;
-            const t = translations[currentLang];
-            document.getElementById('reply-label').innerText = privateFlag ? t.privateReplyLabel : t.replyLabelRef;
-            document.getElementById('reply-to-author').innerText = authorName;
-            document.getElementById('reply-preview-container').classList.add('active');
-            document.getElementById('message-input').focus();
-        }
-
-        async function startPrivateMessage(msgId, authorName, authorWallet) {
-            const t = translations[currentLang];
-            if (!tonConnectUI.connected) {
-                if (tg?.showAlert) {
-                    tg.showAlert(t.connectWalletAlert);
-                } else {
-                    alert(t.connectWalletAlert);
-                }
-                return;
-            }
-            
-            const success = await handleDonate(OWNER_WALLET, "10000000");
-            if (success) {
-                setReplyTo(msgId, authorName, true, authorWallet);
-            }
-        }
-
-        function cancelReply() {
-            replyingToId = null;
-            isPrivateMode = false;
-            targetRecipientWallet = null;
-            document.getElementById('reply-preview-container').classList.remove('active');
-        }
-
-        function scrollToMessage(id) {
-            const el = document.getElementById(`msg-${id}`);
-            if (el) {
-                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                el.classList.add('highlight');
-                setTimeout(() => el.classList.remove('highlight'), 3000);
-            }
-        }
-
-        function sharePost(msgId) {
-            const currentUrl = window.location.href.split('#')[0] + `#msg-${msgId}`;
-            if (navigator.clipboard) {
-                navigator.clipboard.writeText(currentUrl);
-            }
-            if (tg?.showAlert) {
-                tg.showAlert(`Посилання скопійовано!\n\n${currentUrl}`);
-            } else {
-                alert(`Посилання скопійовано: ${currentUrl}`);
-            }
-        }
-
-        function checkUrlHash() {
-            const hash = window.location.hash;
-            if (hash) {
-                const targetElement = document.querySelector(hash);
-                if (targetElement) {
-                    targetElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    targetElement.classList.add('highlight');
-                    setTimeout(() => targetElement.classList.remove('highlight'), 3000);
-                }
-            } else {
-                const container = document.getElementById('chat-container');
-                container.scrollTop = 0;
-            }
-        }
-
-        async function sendMessage() {
-            const input = document.getElementById('message-input');
-            const btn = document.getElementById('send-btn');
-            const text = input.value.trim();
-            if (!text) return;
-
-            btn.disabled = true;
-
-            let authorName = myTelegramName;
-            if (connectedAddress) {
-                authorName = `${myTelegramName} (${formatAddress(connectedAddress)})`;
-            }
-
-            const insertData = {
-                text: text,
-                likes: 0,
-                dislikes: 0,
-                author: authorName,
-                author_wallet: connectedAddress || null,
-                is_private: isPrivateMode,
-                recipient_wallet: isPrivateMode ? targetRecipientWallet : null
-            };
-
-            if (replyingToId) {
-                insertData.reply_to = replyingToId;
-            }
-
-            const { error } = await supabaseClient
-                .from('messages')
-                .insert([insertData]);
-
-            input.value = '';
-            btn.disabled = false;
-            cancelReply();
-            await loadMessages();
-        }
-
-        async function updateReaction(id, field, newValue) {
-            const updateObj = {};
-            updateObj[field] = newValue;
-            const { error } = await supabaseClient
-                .from('messages')
-                .update(updateObj)
-                .eq('id', id);
-
-            if (!error) loadMessages();
-        }
-
-        async function handleDonate(walletAddress, nanoAmount) {
-            try {
-                const transaction = {
-                    validUntil: Math.floor(Date.now() / 1000) + 180,
-                    messages: [
-                        {
-                            address: walletAddress,
-                            amount: nanoAmount
-                        }
-                    ]
-                };
-                await tonConnectUI.sendTransaction(transaction);
-                return true;
-            } catch (e) {
-                console.log("Скасовано або помилка", e);
-                return false;
-            }
-        }
-
-        loadMessages();
-    </script>
-</body>
-</html>
+        <!-- VIEW 3: MINERS -->
+        <div id="view-miners" class="view-content">
+            <div class="section-title">Апгрейд майнінгу</div>
+            <div class="placeholder-card" style="flex-direction: column; align-items: flex-start; gap: 10px;">
+                <div>
+                    <h4 style="font-size: 16px; margin-bottom: 4px;">Квантовий прискорювач ⚡</h4>
+                    <p>Збільшує генерацію (Курс: 0.01 TON = 5000 UA)</p>
+                </div>
+                <div style="display: flex; justify-content: space-between; width: 100%; align-items: center; margin-top: 5px;">
+                    <b style="color: var(--ton-blue);">Ціна: 0.01 TON</b>
+                    <button class="action-chip" onclick="buyBoosterWithTON()">Купити за TON</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 4: FRIENDS -->
+        <div id="view-friends" class="view-content">
+            <div class="section-title">Реферальна програма</div>
+            <div class="placeholder-card" style="flex-direction: column; align-items: flex-start; gap: 12px;">
+                <div>
+                    <h4 style="font-size: 16px;
